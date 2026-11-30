@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Instalador interactivo de juegos FPS recomendados para Windows.
 .DESCRIPTION
