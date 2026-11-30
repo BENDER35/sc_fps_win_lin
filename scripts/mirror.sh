@@ -39,14 +39,16 @@ case "$TARGET" in
     GITLAB_REPO="${GITLAB_REPO:-BENDER_5000/sc_fps_win_lin.git}"
     HOST="gitlab.com"
     REMOTE="https://${HOST}/${GITLAB_REPO}"
-    AUTH_HEADER="Authorization: Bearer ${GITLAB_TOKEN}"
+    AUTH_USER="oauth2"
+    AUTH_SECRET="$GITLAB_TOKEN"
     ;;
   github)
     : "${GH_TOKEN:?Define GH_TOKEN (variable CI/CD en GitLab) con scope repo}"
     GITHUB_REPO="${GITHUB_REPO:-BENDER35/sc_fps_win_lin.git}"
     HOST="github.com"
     REMOTE="https://${HOST}/${GITHUB_REPO}"
-    AUTH_HEADER="Authorization: Bearer ${GH_TOKEN}"
+    AUTH_USER="x-access-token"
+    AUTH_SECRET="$GH_TOKEN"
     ;;
   *)
     usage
@@ -54,11 +56,17 @@ case "$TARGET" in
     ;;
 esac
 
+# GitLab exige Basic auth para git-receive-pack (push), no Bearer. Codificamos
+# las credenciales en una cabecera para que el token no aparezca en la URL.
+AUTH_B64="$(printf '%s:%s' "$AUTH_USER" "$AUTH_SECRET" | base64 | tr -d '\n')"
+AUTH_HEADER="Authorization: Basic ${AUTH_B64}"
+unset AUTH_SECRET AUTH_B64
+
 export GIT_TERMINAL_PROMPT=0
 
 # El token se pasa como cabecera HTTP: nunca aparece en la URL ni en los logs.
 g() {
-  git -c "http.https://${HOST}/.extraHeader=${AUTH_HEADER}" \
+  git -c "http.https://${HOST}/.extraheader=${AUTH_HEADER}" \
       -c credential.helper= "$@"
 }
 
